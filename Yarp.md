@@ -120,9 +120,10 @@ tenant-route | /api/{**catch-all} | tenant-cluster
 <p class="font-claude-response-body break-words whitespace-normal leading-[1.7]">Every request YARP forwards carries this secret header. Your downstream services (CoreService, TenantService) are intended to <strong>reject any request that doesn't carry this header</strong>, preventing someone from bypassing the gateway and hitting the services directly. This is the "internal trust" model — downstream services trust the gateway's headers (<code class="bg-text-200/5 border border-0.5 border-border-300 text-danger-000 whitespace-pre-wrap rounded-[0.4rem] px-1 py-px text-[0.9rem]">X-User-Id</code>, <code class="bg-text-200/5 border border-0.5 border-border-300 text-danger-000 whitespace-pre-wrap rounded-[0.4rem] px-1 py-px text-[0.9rem]">X-Tenant-Id</code>, <code class="bg-text-200/5 border border-0.5 border-border-300 text-danger-000 whitespace-pre-wrap rounded-[0.4rem] px-1 py-px text-[0.9rem]">X-User-Role</code>) because only the gateway knows the secret.</p><!--EndFragment-->
 </body>
 </html>
+
 <html>
 <body>
-<!--StartFragment--><h2 class="text-text-100 mt-3 -mb-1 text-[1.125rem] font-bold">🔀 What Things to Add/Change in Other Services When Adding YARP</h2>
+<!--StartFragment--><h2 class="text-text-100 mt-3 -mb-1 text-[1.125rem] font-bold">2. 🔀 What Things to Add/Change in Other Services When Adding YARP</h2>
 <p class="font-claude-response-body break-words whitespace-normal leading-[1.7]">When you add YARP (API Gateway), your downstream services (CoreService, TenantService) need these changes:</p>
 <div class="overflow-x-auto w-full px-2 mb-6">
 What | Why
@@ -134,6 +135,7 @@ Read user identity from X- headers | Instead of reading from JWT claims directly
 Remove public-facing Swagger servers | Or add gateway URL as the Swagger server
 Keep JWT validation still for UseAuthentication() | Because your services still call UseAuthentication() to populate context.User from the forwarded headers
 
-</div><!--EndFragment-->
+</div>
+<p class="font-claude-response-body break-words whitespace-normal leading-[1.7]">In your CoreService <code class="bg-text-200/5 border border-0.5 border-border-300 text-danger-000 whitespace-pre-wrap rounded-[0.4rem] px-1 py-px text-[0.9rem]">GatewayAuthMiddleware</code>:</p><!--EndFragment-->
 </body>
 </html>
