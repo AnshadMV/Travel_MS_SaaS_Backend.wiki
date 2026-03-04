@@ -139,3 +139,53 @@ Keep JWT validation still for UseAuthentication() | Because your services still 
 <p class="font-claude-response-body break-words whitespace-normal leading-[1.7]">In your CoreService <code class="bg-text-200/5 border border-0.5 border-border-300 text-danger-000 whitespace-pre-wrap rounded-[0.4rem] px-1 py-px text-[0.9rem]">GatewayAuthMiddleware</code>:</p><!--EndFragment-->
 </body>
 </html>
+
+
+
+### API Gateway Middleware Pipeline (in order)
+```
+Incoming Request
+       ↓
+1. GlobalExceptionMiddleware     ← wraps EVERYTHING in try/catch → returns 500 JSON if crash
+       ↓
+2. Swagger middleware            ← serves swagger UI (skips below for /swagger paths)
+       ↓
+3. UseCors                       ← adds CORS headers (allows frontend origin)
+       ↓
+4. RateLimitingMiddleware        ← counts requests per IP/tenant, returns 429 if too many
+       ↓
+5. UseAuthentication             ← registers JWT handler (doesn't validate yet, just registers)
+       ↓
+6. JwtForwardingMiddleware       ← validates JWT Bearer token → forwards X- headers → or 401
+       ↓
+7. TenantResolutionMiddleware    ← blocks tenant-scoped routes if no X-Tenant-Id header
+       ↓
+8. UseAuthorization              ← enforces [Authorize] attributes
+       ↓
+9. MapReverseProxy (YARP)        ← routes request to CoreService or TenantService
+       ↓
+   Downstream Service
+```
+
+---
+
+### CoreService Middleware Pipeline (in order)
+```
+Incoming Request (from Gateway)
+       ↓
+1. GlobalExceptionMiddleware     ← catch all unhandled exceptions → 500 JSON
+       ↓
+2. UseAuthentication             ← decodes JWT (gateway still sends JWT in original header)
+       ↓
+3. GatewayAuthMiddleware         ← checks X-Gateway-Secret header → 403 if direct access
+       ↓
+4. TenantGuardMiddleware         ← checks if tenant is active/not deleted/verified
+       ↓
+5. SubscriptionValidationMiddleware ← checks if tenant subscription is not expired
+       ↓
+6. EmailAuthorizationMiddleware  ← checks DB: does this user have permission for this endpoint?
+       ↓
+7. UseAuthorization              ← enforces [Authorize] attribute
+       ↓
+   Controller Action
+```
