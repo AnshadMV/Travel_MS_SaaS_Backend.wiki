@@ -191,3 +191,36 @@ Incoming Request (from Gateway)
 ```
 
 
+### Visual Request Flow (Complete End-to-End)
+```
+Browser/Client
+    │
+    │  POST /api/auth/login  (no token needed)
+    ▼
+API Gateway
+    ├─ GlobalException catches any crash
+    ├─ RateLimiting: under limit? ✅
+    ├─ JwtForwarding: public path → skip JWT check
+    └─ YARP routes → CoreService:7050/api/auth/login
+                          │
+                          ├─ GlobalException
+                          ├─ GatewayAuthMiddleware: secret OK ✅
+                          └─ Controller: Login() → returns JWT token
+    
+    ◄── JWT token returned to client
+
+    │  GET /api/employees  (with Bearer token)
+    ▼
+API Gateway
+    ├─ RateLimiting ✅
+    ├─ JwtForwarding: validates JWT → extracts userId/tenantId/role
+    │                 → sets X-User-Id, X-Tenant-Id, X-User-Role headers
+    ├─ TenantResolution: X-Tenant-Id present ✅
+    └─ YARP routes → TenantService:7068/api/employees
+                          │
+                          ├─ GlobalException
+                          ├─ GatewayAuthMiddleware: secret OK ✅
+                          ├─ TenantGuard: tenant active ✅
+                          ├─ SubscriptionValidation: not expired ✅
+                          ├─ EmailAuthorization: has permission ✅
+                          └─ Controller: GetEmployees() → 200 OK
